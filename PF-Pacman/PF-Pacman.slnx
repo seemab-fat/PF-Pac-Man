@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="PF-Pacman/PF-Pacman.vcxproj" Id="0fd00ffa-6d5d-40e2-9409-902f7d9be80d" />
+</Solution>
