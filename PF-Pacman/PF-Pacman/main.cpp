@@ -16,7 +16,7 @@ const int DIR_STOP = 0, DIR_UP = 1, DIR_DOWN = 2, DIR_LEFT = 3, DIR_RIGHT = 4;
 const int PLAYER_SPEED_FRAMES = 8;
 const int GHOST_SPEED_FRAMES = 10;
 const int BLUE_GHOST_SPEED_FRAMES = 16;
-const int BLUE_DURATION_FRAMES = 300; // 5 seconds at 60 FPS
+const int BLUE_DURATION_FRAMES = 300; // 5 seconds at 60 FPS, needs to evaluate
 
 // Maze and game state variables
 char maze[ROWS][COLS];
@@ -24,6 +24,7 @@ int totalPellets = 0;
 int score = 0;
 int lives = 3;
 
+//2D array mechanics
 int playerRow = 0, playerCol = 0;
 int playerStartRow = 0, playerStartCol = 0;
 int playerDir = DIR_STOP;
