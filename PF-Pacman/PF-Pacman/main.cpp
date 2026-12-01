@@ -117,7 +117,7 @@ void getNextCell(int r, int c, int dir, int& nextR, int& nextC) {
     else if (dir == DIR_LEFT) nextC--;
     else if (dir == DIR_RIGHT) nextC++;
 }
-
+//???
 bool canMove(int r, int c, int dir) {
     if (dir == DIR_STOP) return false;
     int nextR, nextC;
