@@ -6,34 +6,36 @@
 #include <ctime>
 #include <cmath>
 
-// Constants (Feature 10: no magic numbers)
-const int ROWS = 21;
-const int COLS = 19;
-const float TILE = 30.f;
-const float HUD_HEIGHT = 50.f;
 
-const int DIR_STOP = 0, DIR_UP = 1, DIR_DOWN = 2, DIR_LEFT = 3, DIR_RIGHT = 4;
-const int PLAYER_SPEED_FRAMES = 8;
-const int GHOST_SPEED_FRAMES = 10;
-const int BLUE_GHOST_SPEED_FRAMES = 16;
-const int BLUE_DURATION_FRAMES = 300; // 5 seconds at 60 FPS, needs to evaluate
+//Using Global Variables, yay!
+// Constants (Feature 10: no magic numbers)
+const int Rows = 21;
+const int Cols = 19;
+const float Tiles = 30.f;
+const float heightHUD = 50.f;
+
+const int stopDir = 0, upDir = 1, downDir = 2, leftDir = 3, rightDir = 4;
+const int playerSpeed = 8;
+const int ghostSpeed = 10;
+const int bGhostSpeed = 16;
+const int bDurFrame = 300; // 5 seconds at 60 FPS, needs to evaluate
 
 // Maze and game state variables
-char maze[ROWS][COLS];
-int totalPellets = 0;
+char maze[Rows][Cols];
+int pellets = 0;
 int score = 0;
 int lives = 3;
 
 //2D array mechanics
 int playerRow = 0, playerCol = 0;
 int playerStartRow = 0, playerStartCol = 0;
-int playerDir = DIR_STOP;
-int desiredDir = DIR_STOP;
+int playerDir = stopDir;
+int desiredDir = stopDir;
 int playerMoveTimer = 0;
 
 int ghostRow[4], ghostCol[4];
 int ghostStartRow[4], ghostStartCol[4];
-int ghostDir[4] = { DIR_STOP, DIR_STOP, DIR_STOP, DIR_STOP };
+int ghostDir[4] = { stopDir, stopDir, stopDir, stopDir };
 int ghostMoveTimer = 0;
 int blueTimer = 0;
 
@@ -56,12 +58,14 @@ void drawGhosts(sf::RenderWindow& window);
 int main() {
     srand(static_cast<unsigned int>(time(0)));
 
+    // Feature 2: If Maze doesn't load
     if (!loadMaze("maze.txt")) {
         std::cout << "Error: Could not open maze.txt!\n";
         system("pause");
         return 1;
     }
 
+    //Feature 1: Game Window and Game Loop
     sf::RenderWindow window(sf::VideoMode({ 570, 680 }), "Pac-Man");
     window.setFramerateLimit(60);
 
@@ -81,27 +85,32 @@ bool loadMaze(const std::string& filename) {
     int fileRows, fileCols;
     file >> fileRows >> fileCols;
 
-    totalPellets = 0;
-    int ghostIndex = 0;
+    pellets = 0;
+    int gIndex = 0;
 
-    for (int r = 0; r < ROWS; r++) {
-        for (int c = 0; c < COLS; c++) {
+    for (int r = 0; r < Rows; r++) {
+        for (int c = 0; c < Cols; c++) {
             file >> maze[r][c];
 
+            //counting the pellets
             if (maze[r][c] == '.' || maze[r][c] == 'o') {
-                totalPellets++;
+                pellets++;
             }
             else if (maze[r][c] == 'P') {
-                playerStartRow = playerRow = r;
-                playerStartCol = playerCol = c;
+                playerStartRow = r;
+                playerRow = r;
+                playerStartCol = c;
+                playerCol = c;
                 maze[r][c] = '-';
             }
-            else if (maze[r][c] == 'G' && ghostIndex < 4) {
-                ghostStartRow[ghostIndex] = ghostRow[ghostIndex] = r;
-                ghostStartCol[ghostIndex] = ghostCol[ghostIndex] = c;
-                ghostDir[ghostIndex] = DIR_STOP;
+            else if (maze[r][c] == 'G' && gIndex < 4) {
+                ghostStartRow[gIndex] = r;
+                ghostRow[gIndex] = r;
+                ghostStartCol[gIndex] = c;
+                ghostCol[gIndex] = c;
+                ghostDir[gIndex] = stopDir;
                 maze[r][c] = '-';
-                ghostIndex++;
+                gIndex++;
             }
         }
     }
@@ -112,40 +121,50 @@ bool loadMaze(const std::string& filename) {
 void getNextCell(int r, int c, int dir, int& nextR, int& nextC) {
     nextR = r;
     nextC = c;
-    if (dir == DIR_UP) nextR--;
-    else if (dir == DIR_DOWN) nextR++;
-    else if (dir == DIR_LEFT) nextC--;
-    else if (dir == DIR_RIGHT) nextC++;
+    if (dir == upDir) 
+        nextR--;
+    else if (dir == downDir) 
+        nextR++;
+    else if (dir == leftDir) 
+        nextC--;
+    else if (dir == rightDir) 
+        nextC++;
 }
-//???
+
 bool canMove(int r, int c, int dir) {
-    if (dir == DIR_STOP) return false;
+    if (dir == stopDir) 
+        return false;
     int nextR, nextC;
     getNextCell(r, c, dir, nextR, nextC);
 
-    if (nextR < 0 || nextR >= ROWS || nextC < 0 || nextC >= COLS) return false;
+    if (nextR < 0 || nextR >= Rows || nextC < 0 || nextC >= Cols) 
+        return false;
     return maze[nextR][nextC] != '#';
 }
 
 int getOppositeDir(int dir) {
-    if (dir == DIR_UP) return DIR_DOWN;
-    if (dir == DIR_DOWN) return DIR_UP;
-    if (dir == DIR_LEFT) return DIR_RIGHT;
-    if (dir == DIR_RIGHT) return DIR_LEFT;
-    return DIR_STOP;
+    if (dir == upDir) 
+        return downDir;
+    if (dir == downDir) 
+        return upDir;
+    if (dir == leftDir) 
+        return rightDir;
+    if (dir == rightDir) 
+        return leftDir;
+    return stopDir;
 }
 
 void resetPositions() {
     playerRow = playerStartRow;
     playerCol = playerStartCol;
-    playerDir = DIR_STOP;
-    desiredDir = DIR_STOP;
+    playerDir = stopDir;
+    desiredDir = stopDir;
     blueTimer = 0;
 
     for (int i = 0; i < 4; i++) {
         ghostRow[i] = ghostStartRow[i];
         ghostCol[i] = ghostStartCol[i];
-        ghostDir[i] = DIR_STOP;
+        ghostDir[i] = stopDir;
     }
 }
 
@@ -153,23 +172,24 @@ void handleInput(sf::RenderWindow& window) {
     while (const std::optional event = window.pollEvent()) {
         if (event->is<sf::Event::Closed>()) {
             window.close();
-        }
+        
+		} // Feature 3: Player Movement Controls (WASD and Arrow Keys) -- Referred to git
         else if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
             if (key->code == sf::Keyboard::Key::Up || key->code == sf::Keyboard::Key::W)
-                desiredDir = DIR_UP;
+                desiredDir = upDir;
             else if (key->code == sf::Keyboard::Key::Down || key->code == sf::Keyboard::Key::S)
-                desiredDir = DIR_DOWN;
+                desiredDir = downDir;
             else if (key->code == sf::Keyboard::Key::Left || key->code == sf::Keyboard::Key::A)
-                desiredDir = DIR_LEFT;
+                desiredDir = leftDir;
             else if (key->code == sf::Keyboard::Key::Right || key->code == sf::Keyboard::Key::D)
-                desiredDir = DIR_RIGHT;
+                desiredDir = rightDir;
         }
     }
 }
 
 void movePlayer() {
     playerMoveTimer++;
-    if (playerMoveTimer < PLAYER_SPEED_FRAMES) return;
+    if (playerMoveTimer < playerSpeed) return;
     playerMoveTimer = 0;
 
     if (canMove(playerRow, playerCol, desiredDir)) {
@@ -182,28 +202,33 @@ void movePlayer() {
         if (maze[playerRow][playerCol] == '.') {
             maze[playerRow][playerCol] = '-';
             score += 10;
-            totalPellets--;
+            pellets--;
         }
         else if (maze[playerRow][playerCol] == 'o') {
             maze[playerRow][playerCol] = '-';
             score += 50;
-            totalPellets--;
-            blueTimer = BLUE_DURATION_FRAMES;
+            pellets--;
+            blueTimer = bDurFrame;
         }
     }
     else {
-        playerDir = DIR_STOP;
+        playerDir = stopDir;
     }
 }
 
 void moveGhosts() {
-    int speedLimit = (blueTimer > 0) ? BLUE_GHOST_SPEED_FRAMES : GHOST_SPEED_FRAMES;
+    int speedLimit;
+    if (blueTimer > 0) {
+        speedLimit = bGhostSpeed;
+    } else {
+        speedLimit = ghostSpeed;
+    }
     ghostMoveTimer++;
     if (ghostMoveTimer < speedLimit) return;
     ghostMoveTimer = 0;
 
-    // Tie-breaking priority order required by rubric: UP, LEFT, DOWN, RIGHT
-    const int priorityDirs[4] = { DIR_UP, DIR_LEFT, DIR_DOWN, DIR_RIGHT };
+    // Tie-break priority by rubric: UP, LEFT, DOWN, RIGHT
+    const int priorityDirs[4] = { upDir, leftDir, downDir, rightDir };
 
     for (int i = 0; i < 4; i++) {
         int validDirs[4];
@@ -262,7 +287,7 @@ void checkCollisions(int prevPlayerR, int prevPlayerC, int prevGhostR[4], int pr
                 score += 200;
                 ghostRow[i] = ghostStartRow[i];
                 ghostCol[i] = ghostStartCol[i];
-                ghostDir[i] = DIR_STOP;
+                ghostDir[i] = stopDir;
             }
             else {
                 // Caught by normal ghost
@@ -291,7 +316,7 @@ void updateGame() {
 }
 
 void drawMaze(sf::RenderWindow& window) {
-    sf::RectangleShape wallBlock({ TILE - 2.f, TILE - 2.f });
+    sf::RectangleShape wallBlock({ Tiles - 2.f, Tiles - 2.f });
     wallBlock.setFillColor(sf::Color(20, 35, 110));
     wallBlock.setOutlineThickness(1.5f);
     wallBlock.setOutlineColor(sf::Color(55, 110, 255));
@@ -302,21 +327,21 @@ void drawMaze(sf::RenderWindow& window) {
     sf::CircleShape powerPellet(8.f);
     powerPellet.setFillColor(sf::Color(255, 240, 200));
 
-    for (int r = 0; r < ROWS; r++) {
-        for (int c = 0; c < COLS; c++) {
-            float x = c * TILE;
-            float y = r * TILE + HUD_HEIGHT;
+    for (int r = 0; r < Rows; r++) {
+        for (int c = 0; c < Cols; c++) {
+            float x = c * Tiles;
+            float y = r * Tiles + heightHUD;
 
             if (maze[r][c] == '#') {
                 wallBlock.setPosition({ x + 1.f, y + 1.f });
                 window.draw(wallBlock);
             }
             else if (maze[r][c] == '.') {
-                pellet.setPosition({ x + TILE / 2.f - 3.5f, y + TILE / 2.f - 3.5f });
+                pellet.setPosition({ x + Tiles / 2.f - 3.5f, y + Tiles / 2.f - 3.5f });
                 window.draw(pellet);
             }
             else if (maze[r][c] == 'o') {
-                powerPellet.setPosition({ x + TILE / 2.f - 8.f, y + TILE / 2.f - 8.f });
+                powerPellet.setPosition({ x + Tiles / 2.f - 8.f, y + Tiles / 2.f - 8.f });
                 window.draw(powerPellet);
             }
         }
@@ -326,8 +351,8 @@ void drawMaze(sf::RenderWindow& window) {
 void drawPlayer(sf::RenderWindow& window) {
     sf::CircleShape pacman(12.f);
     pacman.setFillColor(sf::Color(255, 220, 40));
-    pacman.setPosition({ playerCol * TILE + (TILE / 2.f - 12.f),
-                        playerRow * TILE + HUD_HEIGHT + (TILE / 2.f - 12.f) });
+    pacman.setPosition({ playerCol * Tiles + (Tiles / 2.f - 12.f),
+                        playerRow * Tiles + heightHUD + (Tiles / 2.f - 12.f) });
     window.draw(pacman);
 }
 
@@ -349,8 +374,8 @@ void drawGhosts(sf::RenderWindow& window) {
             ghostBody.setFillColor(ghostColors[i]);
         }
 
-        ghostBody.setPosition({ ghostCol[i] * TILE + (TILE / 2.f - 11.f),
-                               ghostRow[i] * TILE + HUD_HEIGHT + (TILE / 2.f - 11.f) });
+        ghostBody.setPosition({ ghostCol[i] * Tiles + (Tiles / 2.f - 11.f),
+                               ghostRow[i] * Tiles + heightHUD + (Tiles / 2.f - 11.f) });
         window.draw(ghostBody);
     }
 }
