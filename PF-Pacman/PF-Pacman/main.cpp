@@ -1,7 +1,7 @@
 #include <SFML/Graphics.hpp>
 #include <fstream>
 #include <iostream>
-#include <optional>
+#include <optional>//check headers
 #include <cstdlib>
 #include <ctime>
 #include <cmath>
@@ -360,4 +360,4 @@ void drawGame(sf::RenderWindow& window) {
     drawPlayer(window);
     drawGhosts(window);
     window.display();
-}
+}//graphics need to be evaluated still
