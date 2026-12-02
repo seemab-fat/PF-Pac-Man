@@ -386,4 +386,4 @@ void drawGame(sf::RenderWindow& window) {
     drawPlayer(window);
     drawGhosts(window);
     window.display();
-}//graphics need to be evaluated still
+}//graphics need to be evaluated still - make it dnd themed hehe
