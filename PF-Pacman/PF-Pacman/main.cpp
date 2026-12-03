@@ -2,7 +2,6 @@
 #include <string>
 #include <fstream>
 #include <iostream>
-#include <optional>//check headers
 #include <cstdlib>
 #include <ctime>
 using namespace std;
@@ -18,7 +17,7 @@ const int stopDir = 0, upDir = 1, downDir = 2, leftDir = 3, rightDir = 4;
 const int playerSpeed = 8;
 const int ghostSpeed = 10;
 const int bGhostSpeed = 16;
-const int bDurFrame = 300; // 5 seconds at 60 FPS, needs to evaluate
+const int blueFrames = 300; // 5 seconds at 60 FPS, needs to evaluate
 
 // Maze and game state variables
 char maze[Rows][Cols];
@@ -133,7 +132,7 @@ void getNextCell(int r, int c, int dir, int& nextR, int& nextC) {
 }
 
 bool canMove(int r, int c, int dir) {
-    if (dir == stopDir) 
+    if (dir == 0) 
         return false;
     int nextR, nextC;
     getNextCell(r, c, dir, nextR, nextC);
@@ -188,13 +187,14 @@ void handleInput(sf::RenderWindow& window) {
                 desiredDir = rightDir;
         }
 
-        event = window.pollEvent();   // get the next one
+        event = window.pollEvent();
     }
 }
 
 void movePlayer() {
     playerMoveTimer++;
-    if (playerMoveTimer < playerSpeed) return;
+    if (playerMoveTimer < playerSpeed) 
+        return;
     playerMoveTimer = 0;
 
     if (canMove(playerRow, playerCol, desiredDir)) {
@@ -213,7 +213,7 @@ void movePlayer() {
             maze[playerRow][playerCol] = '-';
             score += 50;
             pellets--;
-            blueTimer = bDurFrame;
+            blueTimer = blueFrames;
         }
     }
     else {
