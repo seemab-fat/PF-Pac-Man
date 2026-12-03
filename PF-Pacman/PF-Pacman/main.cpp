@@ -1,14 +1,14 @@
 #include <SFML/Graphics.hpp>
+#include <string>
 #include <fstream>
 #include <iostream>
 #include <optional>//check headers
 #include <cstdlib>
 #include <ctime>
-#include <cmath>
-
+using namespace std;
 
 //Using Global Variables, yay!
-// Constants (Feature 10: no magic numbers)
+//Constants (Feature 10: no magic numbers)
 const int Rows = 21;
 const int Cols = 19;
 const float Tiles = 30.f;
@@ -60,7 +60,7 @@ int main() {
 
     // Feature 2: If Maze doesn't load
     if (!loadMaze("maze.txt")) {
-        std::cout << "Error: Could not open maze.txt!\n";
+        cout << "Error: Could not open maze.txt!\n";
         system("pause");
         return 1;
     }
@@ -79,8 +79,9 @@ int main() {
 }
 
 bool loadMaze(const std::string& filename) {
-    std::ifstream file(filename);
-    if (!file.is_open()) return false;
+    ifstream file(filename);
+    if (!file.is_open()) 
+        return false;
 
     int fileRows, fileCols;
     file >> fileRows >> fileCols;
@@ -169,11 +170,13 @@ void resetPositions() {
 }
 
 void handleInput(sf::RenderWindow& window) {
-    while (const std::optional event = window.pollEvent()) {
+    auto event = window.pollEvent();
+    while (event)               
+    {
         if (event->is<sf::Event::Closed>()) {
             window.close();
-        
-		} // Feature 3: Player Movement Controls (WASD and Arrow Keys) -- Referred to git
+
+        } // Feature 3: Player Movement Controls (WASD and Arrow Keys) -- Referred to git
         else if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
             if (key->code == sf::Keyboard::Key::Up || key->code == sf::Keyboard::Key::W)
                 desiredDir = upDir;
@@ -184,6 +187,8 @@ void handleInput(sf::RenderWindow& window) {
             else if (key->code == sf::Keyboard::Key::Right || key->code == sf::Keyboard::Key::D)
                 desiredDir = rightDir;
         }
+
+        event = window.pollEvent();   // get the next one
     }
 }
 
@@ -300,7 +305,8 @@ void checkCollisions(int prevPlayerR, int prevPlayerC, int prevGhostR[4], int pr
 }
 
 void updateGame() {
-    if (blueTimer > 0) blueTimer--;
+    if (blueTimer > 0) 
+        blueTimer--;
 
     // Record previous positions to catch cell-swap collisions
     int prevPlayerR = playerRow, prevPlayerC = playerCol;
