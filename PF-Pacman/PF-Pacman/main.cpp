@@ -132,7 +132,7 @@ void getNextCell(int r, int c, int dir, int& nextR, int& nextC) {
 }
 
 bool canMove(int r, int c, int dir) {
-    if (dir == 0) 
+    if (dir == stopDir) 
         return false;
     int nextR, nextC;
     getNextCell(r, c, dir, nextR, nextC);
