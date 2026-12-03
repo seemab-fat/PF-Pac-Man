@@ -43,6 +43,15 @@ int ghostDir[4] = { stopDir, stopDir, stopDir, stopDir };
 int ghostMoveTimer = 0;
 int blueTimer = 0;
 
+
+
+bool won = false;          // .............................
+bool lost = false;
+
+
+
+
+
 // Visual-only animation & particle state (does not affect gameplay logic)
 constexpr float PI_F = 3.14159265f;
 unsigned int animFrame = 0;
@@ -368,6 +377,12 @@ void checkCollisions(int prevPlayerR, int prevPlayerC, int prevGhostR[4], int pr
 }
 
 void updateGame() {
+
+
+    if (won || lost) return; //.......................................
+
+
+
     animFrame++;
 
     if (blueTimer > 0) 
@@ -384,6 +399,12 @@ void updateGame() {
     movePlayer();
     moveGhosts();
     checkCollisions(prevPlayerR, prevPlayerC, prevGhostR, prevGhostC);
+
+    if (pellets == 0) won = true;   // .........................................
+    if (lives <= 0)   lost = true;  
+
+
+
 
     if (playerDir != stopDir && animFrame % 3 == 0) {
         float px = playerCol * Tiles + Tiles / 2.f;
@@ -1306,6 +1327,8 @@ void drawPixelGlyph(sf::RenderWindow& window, char ch, float x, float y, float p
         case 'N': mask = 0b111101101101101; break;
         case 'A': mask = 0b010101111101101; break;
         case 'V': mask = 0b101101101101010; break;
+        case 'M': mask = 0b101111101101101; break;
+        case 'Y': mask = 0b101101010010010; break;
         case ':': mask = 0b000010000010000; break;
         case '-': mask = 0b000000111000000; break;
         default:  mask = 0; break;
@@ -1470,5 +1493,16 @@ void drawGame(sf::RenderWindow& window) {
     drawVisualEffects(window);
     drawPlayer(window);
     drawGhosts(window);
+
+
+    if (won) {             // .......................................
+        drawPixelText(window, "YOU WIN", 180.f, 330.f, 6.f, sf::Color(255, 215, 70));
+    }
+    if (lost) {
+        drawPixelText(window, "GAME OVER", 155.f, 330.f, 6.f, sf::Color(225, 55, 75));
+    }
+
+
+
     window.display();
 }
