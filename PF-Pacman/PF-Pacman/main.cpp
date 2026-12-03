@@ -209,13 +209,15 @@ void resetPositions() {
     playerCol = playerStartCol;
     playerDir = stopDir;
     desiredDir = stopDir;
-    lastFacingDir = rightDir;
+    lastFacingDir = rightDir;//graphics
     blueTimer = 0;
 
     for (int i = 0; i < 4; i++) {
         ghostRow[i] = ghostStartRow[i];
         ghostCol[i] = ghostStartCol[i];
         ghostDir[i] = stopDir;
+        eatenGhost[i] = false;
+        ghostMoveTimer[i] = 0;
     }
 
     particles.clear();
@@ -255,7 +257,7 @@ void movePlayer() {
         playerDir = desiredDir;
     }
     else
-        playerDir = stopDir;
+        desiredDir = playerDir;
 
     if (canMove(playerRow, playerCol, playerDir)) {
         lastFacingDir = playerDir;
@@ -276,6 +278,8 @@ void movePlayer() {
             score += 50;
             pellets--;
             blueTimer = blueFrames;
+            for (int i = 0; i < 4; i++)
+                eatenGhost[i] = false;
             spawnParticles(cx, cy, 20, 1.2f, 3.6f, 30,
                 sf::Color(165, 95, 255), sf::Color(115, 235, 255), true);
             spawnRing(cx, cy, 28.f, 22, sf::Color(175, 110, 255));
@@ -305,7 +309,7 @@ void moveGhosts() {
 
         //checking for waiting position
         int speedLimit;
-        if (blueTimer > 0) {
+        if (isBlue(i)) {
             speedLimit = bGhostSpeed;
         }
         else {
@@ -372,8 +376,10 @@ void checkCollisions(int prevPlayerR, int prevPlayerC, int prevGhostR[], int pre
             swappedCells = false;
 
         if (sameCell || swappedCells) {
-            if (blueTimer > 0) {
+            if (isBlue(i)) {
                 // Eat blue ghost
+				eatenGhost[i] = true;
+
                 float gx = ghostCol[i] * Tiles + Tiles / 2.f;
                 float gy = ghostRow[i] * Tiles + heightHUD + Tiles / 2.f;
                 spawnParticles(gx, gy, 26, 1.3f, 4.0f, 32,
@@ -401,7 +407,7 @@ void updateGame() {
     if (blueTimer > 0) 
         blueTimer--;
 
-    // Record previous positions to catch cell-swap collisions
+    // Record previous positions for cell swapping stuff
     int prevPlayerR = playerRow, prevPlayerC = playerCol;
     int prevGhostR[4], prevGhostC[4];
     for (int i = 0; i < 4; i++) {
@@ -966,7 +972,7 @@ void drawGhosts(sf::RenderWindow& window) {
         float cy = ghostRow[i] * Tiles + heightHUD + Tiles / 2.f;
         float bob = std::sin(animFrame * 0.14f + i * 1.6f) * 1.4f;
 
-        if (blueTimer > 0) {
+        if (isBlue(i)) {
             // Frightened Mode: Trembling, cursed stone / blue spectral spirits
             float tx = std::sin(animFrame * 1.8f + i * 2.3f) * 1.5f;
             float ty = std::cos(animFrame * 2.1f + i * 1.7f) * 1.1f;
