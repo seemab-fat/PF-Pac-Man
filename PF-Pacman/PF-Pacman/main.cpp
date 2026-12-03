@@ -2,7 +2,6 @@
 #include <string>
 #include <fstream>
 #include <iostream>
-#include <optional>//check headers
 #include <cstdlib>
 #include <ctime>
 #include <cmath>
@@ -15,14 +14,14 @@ using namespace std;
 //Constants (Feature 10: no magic numbers)
 const int Rows = 21;
 const int Cols = 19;
-const float Tiles = 30.f;
-const float heightHUD = 50.f;
+const float Tiles = static_cast<float>(30);
+const float heightHUD = static_cast<float>(50);
 
 const int stopDir = 0, upDir = 1, downDir = 2, leftDir = 3, rightDir = 4;
 const int playerSpeed = 8;
 const int ghostSpeed = 10;
 const int bGhostSpeed = 16;
-const int bDurFrame = 300; // 5 seconds at 60 FPS, needs to evaluate
+const int blueFrames = 300; // 5 seconds at 60 FPS
 
 // Maze and game state variables
 char maze[Rows][Cols];
@@ -236,13 +235,14 @@ void handleInput(sf::RenderWindow& window) {
                 desiredDir = rightDir;
         }
 
-        event = window.pollEvent();   // get the next one
+        event = window.pollEvent();
     }
 }
 
 void movePlayer() {
     playerMoveTimer++;
-    if (playerMoveTimer < playerSpeed) return;
+    if (playerMoveTimer < playerSpeed) 
+        return;
     playerMoveTimer = 0;
 
     if (canMove(playerRow, playerCol, desiredDir)) {
