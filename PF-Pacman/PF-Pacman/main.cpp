@@ -10,14 +10,14 @@ using namespace std;
 //Constants (Feature 10: no magic numbers)
 const int Rows = 21;
 const int Cols = 19;
-const float Tiles = 30.f;
-const float heightHUD = 50.f;
+const float Tiles = static_cast<float>(30);
+const float heightHUD = static_cast<float>(50);
 
 const int stopDir = 0, upDir = 1, downDir = 2, leftDir = 3, rightDir = 4;
 const int playerSpeed = 8;
 const int ghostSpeed = 10;
 const int bGhostSpeed = 16;
-const int blueFrames = 300; // 5 seconds at 60 FPS, needs to evaluate
+const int blueFrames = 300; // 5 seconds at 60 FPS
 
 // Maze and game state variables
 char maze[Rows][Cols];
@@ -322,15 +322,15 @@ void updateGame() {
 }
 
 void drawMaze(sf::RenderWindow& window) {
-    sf::RectangleShape wallBlock({ Tiles - 2.f, Tiles - 2.f });
+    sf::RectangleShape wallBlock({ Tiles - static_cast<float>(2), Tiles - static_cast<float>(2) });
     wallBlock.setFillColor(sf::Color(20, 35, 110));
-    wallBlock.setOutlineThickness(1.5f);
+    wallBlock.setOutlineThickness(static_cast<float>(1.5));
     wallBlock.setOutlineColor(sf::Color(55, 110, 255));
 
-    sf::CircleShape pellet(3.5f);
+    sf::CircleShape pellet(static_cast<float>(3.5));
     pellet.setFillColor(sf::Color(255, 240, 200));
 
-    sf::CircleShape powerPellet(8.f);
+    sf::CircleShape powerPellet(static_cast<float>(8));
     powerPellet.setFillColor(sf::Color(255, 240, 200));
 
     for (int r = 0; r < Rows; r++) {
@@ -339,15 +339,15 @@ void drawMaze(sf::RenderWindow& window) {
             float y = r * Tiles + heightHUD;
 
             if (maze[r][c] == '#') {
-                wallBlock.setPosition({ x + 1.f, y + 1.f });
+                wallBlock.setPosition({ x + static_cast<float>(1), y + static_cast<float>(1) });
                 window.draw(wallBlock);
             }
             else if (maze[r][c] == '.') {
-                pellet.setPosition({ x + Tiles / 2.f - 3.5f, y + Tiles / 2.f - 3.5f });
+                pellet.setPosition({ x + Tiles / static_cast<float>(2) - static_cast<float>(3.5), y + Tiles / static_cast<float>(2) - static_cast<float>(3.5) });
                 window.draw(pellet);
             }
             else if (maze[r][c] == 'o') {
-                powerPellet.setPosition({ x + Tiles / 2.f - 8.f, y + Tiles / 2.f - 8.f });
+                powerPellet.setPosition({ x + Tiles / static_cast<float>(2) - static_cast<float>(8), y + Tiles / static_cast<float>(2) - static_cast<float>(8) });
                 window.draw(powerPellet);
             }
         }
@@ -355,10 +355,10 @@ void drawMaze(sf::RenderWindow& window) {
 }
 
 void drawPlayer(sf::RenderWindow& window) {
-    sf::CircleShape pacman(12.f);
+    sf::CircleShape pacman(static_cast<float>(12));
     pacman.setFillColor(sf::Color(255, 220, 40));
-    pacman.setPosition({ playerCol * Tiles + (Tiles / 2.f - 12.f),
-                        playerRow * Tiles + heightHUD + (Tiles / 2.f - 12.f) });
+    pacman.setPosition({ playerCol * Tiles + (Tiles / static_cast<float>(2) - static_cast<float>(12)),
+                        playerRow * Tiles + heightHUD + (Tiles / static_cast<float>(2) - static_cast<float>(12)) });
     window.draw(pacman);
 }
 
@@ -370,7 +370,7 @@ void drawGhosts(sf::RenderWindow& window) {
         sf::Color(255, 165, 45)   // Ghost 3: Orange (Wanderer)
     };
 
-    sf::RectangleShape ghostBody({ 22.f, 22.f });
+    sf::RectangleShape ghostBody({ static_cast<float>(22), static_cast<float>(22) });
 
     for (int i = 0; i < 4; i++) {
         if (blueTimer > 0) {
@@ -380,8 +380,9 @@ void drawGhosts(sf::RenderWindow& window) {
             ghostBody.setFillColor(ghostColors[i]);
         }
 
-        ghostBody.setPosition({ ghostCol[i] * Tiles + (Tiles / 2.f - 11.f),
-                               ghostRow[i] * Tiles + heightHUD + (Tiles / 2.f - 11.f) });
+        ghostBody.setPosition({ ghostCol[i] * Tiles + (Tiles / static_cast<float>(2) - static_cast<float>(11)),
+
+                               ghostRow[i] * Tiles + heightHUD + (Tiles / static_cast<float>(2) - static_cast<float>(11)) });
         window.draw(ghostBody);
     }
 }
