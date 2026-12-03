@@ -23,7 +23,7 @@ const int ghostSpeed = 10;
 const int bGhostSpeed = 16;
 const int blueFrames = 300; // 5 seconds at 60 FPS
 const int MENU = 0, PLAYING = 1, GAME_OVER = 2;
-const string SAVE_FILE = "save.txt";
+//const string SAVE_FILE = "savegame.txt";
 
 // Maze and game state variables
 char maze[Rows][Cols];
@@ -102,7 +102,7 @@ bool isBlue(int ghost);
 
 void startNewGame();
 void saveGame();
-bool loadSaveGame();
+bool loadGame();
 void clearSaveGame();
 void drawMenu(sf::RenderWindow& window);
 void drawGameOver(sf::RenderWindow& window);
@@ -260,19 +260,39 @@ void handleInput(sf::RenderWindow& window) {
         else if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
             switch (gameState) {
             case MENU:
-                if (key->code == sf::Keyboard::Key::Up || key->code == sf::Keyboard::Key::W)
+                if (key->code == sf::Keyboard::Key::Up || key->code == sf::Keyboard::Key::W) {
+                    noSavedGame = false;
                     if (menuChoice - 1 < 0) {
                         menuChoice = 2;
                     }
                     else {
                         menuChoice = (menuChoice - 1) % 3;
                     }
-                else if (key->code == sf::Keyboard::Key::Down || key->code == sf::Keyboard::Key::S)
+                }
+                else if (key->code == sf::Keyboard::Key::Down || key->code == sf::Keyboard::Key::S) {
+                    noSavedGame = false;
                     menuChoice = (menuChoice + 1) % 3;
+                }
                 else if (key->code == sf::Keyboard::Key::Enter) {
-                    if (menuChoice == 0) startFreshGame();
-                    else if (menuChoice == 1) loadSaveGame();
-                    else if (menuChoice == 2) window.close();
+                    if (menuChoice == 0) {
+                        // New Game: start fresh
+                        noSavedGame = false;
+                        startNewGame();
+                    }
+                    else if (menuChoice == 1) {
+                        // Continue: load savegame.txt if valid, otherwise show message and stay on menu
+                        if (loadGame()) {
+                            noSavedGame = false;
+                            gameState = PLAYING;
+                        }
+                        else {
+                            noSavedGame = true;
+                        }
+                    }
+                    else if (menuChoice == 2) {
+                        // Exit
+                        window.close();
+                    }
                 }
                 break;
 
@@ -293,7 +313,7 @@ void handleInput(sf::RenderWindow& window) {
 
             case GAME_OVER:
                 if (key->code == sf::Keyboard::Key::Enter) {
-                    remove(SAVE_FILE.c_str());
+                    clearSaveGame();
                     gameState = MENU;
                 }
                 break;
@@ -461,51 +481,146 @@ void checkCollisions(int prevPlayerR, int prevPlayerC, int prevGhostR[], int pre
 }
 
 void updateGame() {
-
-
-    if (won || lost) return; //.......................................
-
-
-
     animFrame++;
 
-    if (blueTimer > 0) 
-        blueTimer--;
+    switch (gameState) {
+    case MENU:
+        break;
 
-    // Record previous positions for cell swapping stuff
-    int prevPlayerR = playerRow, prevPlayerC = playerCol;
-    int prevGhostR[4], prevGhostC[4];
-    for (int i = 0; i < 4; i++) {
-        prevGhostR[i] = ghostRow[i];
-        prevGhostC[i] = ghostCol[i];
+    case PLAYING: {
+        if (blueTimer > 0)
+            blueTimer--;
+
+        int prevPlayerR = playerRow, prevPlayerC = playerCol;
+        int prevGhostR[4], prevGhostC[4];
+        for (int i = 0; i < 4; i++) {
+            prevGhostR[i] = ghostRow[i];
+            prevGhostC[i] = ghostCol[i];
+        }
+
+        movePlayer();
+        moveGhosts();
+        checkCollisions(prevPlayerR, prevPlayerC, prevGhostR, prevGhostC);
+
+        if (lives <= 0 || pellets <= 0) {
+            if (pellets == 0)
+                won = true;
+            if (lives <= 0)
+                lost = true;
+            clearSaveGame();
+            gameState = GAME_OVER;
+        }
+
+        if (playerDir != stopDir && animFrame % 3 == 0) {
+            float px = playerCol * Tiles + Tiles / 2.f;
+            float py = playerRow * Tiles + heightHUD + Tiles / 2.f;
+            spawnTrailParticle(px, py, playerDir);
+        }
+        updateVisualEffects();
+        break;
     }
 
-    movePlayer();
-    moveGhosts();
-    checkCollisions(prevPlayerR, prevPlayerC, prevGhostR, prevGhostC);
-
-    if (pellets == 0) won = true;   // .........................................
-    if (lives <= 0)   lost = true;  
-
-
-
-
-    if (playerDir != stopDir && animFrame % 3 == 0) {
-        float px = playerCol * Tiles + Tiles / 2.f;
-        float py = playerRow * Tiles + heightHUD + Tiles / 2.f;
-        spawnTrailParticle(px, py, playerDir);
+    case GAME_OVER:
+        updateVisualEffects();
+        break;
     }
-    updateVisualEffects();
 }
 
 //Feature 7
-void startFreshGame() {
+void startNewGame() {
     score = 0;
     lives = 3;
     blueTimer = 0;
+    won = false;
+    lost = false;
     loadMaze("maze.txt");
     resetPositions();
     gameState = PLAYING;
+}
+
+
+void saveGame() {
+    ofstream fout("savegame.txt");
+    if (!fout.is_open()) return;
+
+    // Score and lives
+    fout << score << " " << lives << "\n";
+
+    fout << playerRow << " " << playerCol << "\n";
+
+    // row and col for each 4 ghosts
+    for (int i = 0; i < 4; i++) {
+        fout << ghostRow[i] << " " << ghostCol[i];
+        if (i < 3) fout << " ";
+    }
+    fout << "\n";
+
+    // 21 rows of the maze
+    for (int r = 0; r < Rows; r++) {
+        for (int c = 0; c < Cols; c++) {
+            fout << maze[r][c];
+        }
+        fout << "\n";
+    }
+
+    fout.close();
+}
+
+bool loadGame() {
+    ifstream fin("savegame.txt"); // Opens file for reading
+    if (!fin.is_open()) return false;
+
+    if (!(fin >> score >> lives)) {
+        fin.close();
+        return false;
+    }
+
+    if (!(fin >> playerRow >> playerCol)) {
+        fin.close();
+        return false;
+    }
+
+    for (int i = 0; i < 4; i++) {
+        if (!(fin >> ghostRow[i] >> ghostCol[i])) {
+            fin.close();
+            return false;
+        }
+    }
+
+    pellets = 0;
+    for (int r = 0; r < Rows; r++) {
+        for (int c = 0; c < Cols; c++) {
+            if (!(fin >> maze[r][c])) {
+                fin.close();
+                return false;
+            }
+            if (maze[r][c] == '.' || maze[r][c] == 'o') {
+                pellets++;
+            }
+        }
+    }
+
+    fin.close();
+
+    // Reset movement and blue-ghost state
+    playerDir = stopDir;
+    desiredDir = stopDir;
+    playerMoveTimer = 0;
+    blueTimer = 0;
+    for (int i = 0; i < 4; i++) {
+        ghostDir[i] = stopDir;
+        ghostMoveTimer[i] = 0;
+        eatenGhost[i] = false;
+    }
+
+    won = false;
+    lost = false;
+    return true;
+}
+
+void clearSaveGame() {
+    ofstream fout("savegame.txt");
+    fout.close();
 }
 
 void spawnParticles(float x, float y, int count, float minSpeed, float maxSpeed, int maxLife,
@@ -1425,6 +1540,15 @@ void drawPixelGlyph(sf::RenderWindow& window, char ch, float x, float y, float p
         case 'Y': mask = 0b101101010010010; break;
         case ':': mask = 0b000010000010000; break;
         case '-': mask = 0b000000111000000; break;
+        case 'U': mask = 0b101101101101111; break;
+        case 'T': mask = 0b111010010010010; break;
+        case 'X': mask = 0b101101010101101; break;
+        case 'F': mask = 0b111100110100100; break;
+        case 'B': mask = 0b110101110101110; break;
+        case 'K': mask = 0b101101110101101; break;
+        case 'Q': mask = 0b111101101101110; break;
+        case 'Z': mask = 0b111001010100111; break;
+        case '>': mask = 0b100010001010100; break;
         default:  mask = 0; break;
     }
 
@@ -1579,29 +1703,32 @@ void drawHUD(sf::RenderWindow& window) {
     }
 }
 
-void drawGame(sf::RenderWindow& window) {
+void drawGame(sf::RenderWindow& window)
+{
     // Deep dungeon obsidian (#0D0B14)
     window.clear(sf::Color(13, 11, 20));
-    drawHUD(window);
-    drawMaze(window);
-    drawVisualEffects(window);
-    drawPlayer(window);
-    drawGhosts(window);
+    switch (gameState) {
+    case MENU:
+        drawMenu(window);
+        break;
 
+    case PLAYING:
+        drawHUD(window);
+        drawMaze(window);
+        drawVisualEffects(window);
+        drawPlayer(window);
+        drawGhosts(window);
+        break;
 
-    if (won) {             // .......................................
-        drawPixelText(window, "YOU WIN", 180.f, 330.f, 6.f, sf::Color(255, 215, 70));
+    case GAME_OVER:
+        drawGameOver(window);
+        break;
     }
-    if (lost) {
-        drawPixelText(window, "GAME OVER", 155.f, 330.f, 6.f, sf::Color(225, 55, 75));
-    }
-
-
-
     window.display();
 }
 
-void drawMenu(sf::RenderWindow& window) {
+void drawMenu(sf::RenderWindow& window) 
+{
     sf::RectangleShape card({ 340.f, 260.f });
     card.setPosition({ 115.f, 180.f });
     card.setFillColor(sf::Color(22, 18, 36));
@@ -1617,6 +1744,10 @@ void drawMenu(sf::RenderWindow& window) {
         sf::Color col = (i == menuChoice) ? sf::Color(255, 225, 95) : sf::Color(170, 160, 195);
         string prefix = (i == menuChoice) ? "> " : "  ";
         drawPixelText(window, prefix + labels[i], 185.f, y, 3.5f, col);
+    }
+
+    if (noSavedGame) {
+        drawPixelText(window, "NO SAVED GAME", 155.f, 415.f, 3.f, sf::Color(245, 95, 115));
     }
 }
 
