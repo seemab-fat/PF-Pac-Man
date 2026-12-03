@@ -267,7 +267,7 @@ void movePlayer() {
             maze[playerRow][playerCol] = '-';
             score += 50;
             pellets--;
-            blueTimer = bDurFrame;
+            blueTimer = blueFrames;
             spawnParticles(cx, cy, 20, 1.2f, 3.6f, 30,
                 sf::Color(165, 95, 255), sf::Color(115, 235, 255), true);
             spawnRing(cx, cy, 28.f, 22, sf::Color(175, 110, 255));
@@ -1115,21 +1115,34 @@ void drawGhosts(sf::RenderWindow& window) {
             head.setOutlineColor(sf::Color(150, 60, 165));
             window.draw(head);
 
-            // 4 writhing face tentacles
+            // 4 writhing face tentacles (layered triangle strips avoid outline miter division-by-zero)
             for (int t = 0; t < 4; t++) {
                 float baseOff = -4.2f + t * 2.8f;
                 float wave1 = std::sin(animFrame * 0.22f + t * 1.1f) * 1.6f;
                 float wave2 = std::cos(animFrame * 0.20f + t * 1.4f) * 2.1f;
 
-                sf::ConvexShape tent(4);
-                tent.setPoint(0, { cx + baseOff - 1.1f, gy - 0.5f });
-                tent.setPoint(1, { cx + baseOff + 1.1f, gy - 0.5f });
-                tent.setPoint(2, { cx + baseOff * 1.25f + wave1 + 0.8f, gy + 6.5f });
-                tent.setPoint(3, { cx + baseOff * 1.45f + wave2, gy + 11.8f });
-                tent.setFillColor(sf::Color(242, 115, 215));
-                tent.setOutlineThickness(0.6f);
-                tent.setOutlineColor(sf::Color(145, 45, 145));
-                window.draw(tent);
+                float xTop = cx + baseOff;
+                float xMid = cx + baseOff * 1.25f + wave1;
+                float xTip = cx + baseOff * 1.45f + wave2;
+                float yTop = gy - 0.5f;
+                float yMid = gy + 6.0f;
+                float yTip = gy + 11.8f;
+
+                auto drawTentLayer = [&](float wTop, float wMid, float tipExt, const sf::Color& col) {
+                    sf::VertexArray tri(sf::PrimitiveType::Triangles, 9);
+                    sf::Vector2f tl(xTop - wTop, yTop), tr(xTop + wTop, yTop);
+                    sf::Vector2f ml(xMid - wMid, yMid), mr(xMid + wMid, yMid);
+                    sf::Vector2f tip(xTip, yTip + tipExt);
+
+                    tri[0].position = tl; tri[1].position = tr; tri[2].position = mr;
+                    tri[3].position = tl; tri[4].position = mr; tri[5].position = ml;
+                    tri[6].position = ml; tri[7].position = mr; tri[8].position = tip;
+                    for (int k = 0; k < 9; k++) tri[k].color = col;
+                    window.draw(tri);
+                };
+
+                drawTentLayer(1.6f, 1.25f, 0.7f, sf::Color(145, 45, 145));
+                drawTentLayer(1.05f, 0.75f, 0.f, sf::Color(242, 115, 215));
             }
 
             // Glowing psychic almond eyes
@@ -1416,7 +1429,7 @@ void drawHUD(sf::RenderWindow& window) {
     window.draw(barBg);
 
     if (blueTimer > 0) {
-        float ratio = std::max(0.f, std::min(1.f, static_cast<float>(blueTimer) / static_cast<float>(bDurFrame)));
+        float ratio = std::max(0.f, std::min(1.f, static_cast<float>(blueTimer) / static_cast<float>(blueFrames)));
         sf::RectangleShape barFill({ (barW - 4.f) * ratio, barH - 4.f });
         barFill.setPosition({ barX + 2.f, barY + 2.f });
         barFill.setFillColor(sf::Color(85, 220, 255));
