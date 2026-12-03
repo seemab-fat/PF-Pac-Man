@@ -40,8 +40,9 @@ int playerMoveTimer = 0;
 int ghostRow[4], ghostCol[4];
 int ghostStartRow[4], ghostStartCol[4];
 int ghostDir[4] = { stopDir, stopDir, stopDir, stopDir };
-int ghostMoveTimer = 0;
+int ghostMoveTimer[4] = {};
 int blueTimer = 0;
+bool eatenGhost[4] = {};
 
 // Visual-only animation & particle state (does not affect gameplay logic)
 constexpr float PI_F = 3.14159265f;
@@ -82,6 +83,7 @@ void drawGame(sf::RenderWindow& window);
 void drawMaze(sf::RenderWindow& window);
 void drawPlayer(sf::RenderWindow& window);
 void drawGhosts(sf::RenderWindow& window);
+bool isBlue(int ghost);
 
 // Visual helper prototypes
 void spawnParticles(float x, float y, int count, float minSpeed, float maxSpeed, int maxLife,
@@ -165,7 +167,7 @@ bool loadMaze(const std::string& filename) {
 void getNextCell(int r, int c, int dir, int& nextR, int& nextC) {
     nextR = r;
     nextC = c;
-    if (dir == upDir) 
+    if (dir == upDir) //change the next cells without changing the current one
         nextR--;
     else if (dir == downDir) 
         nextR++;
@@ -183,7 +185,11 @@ bool canMove(int r, int c, int dir) {
 
     if (nextR < 0 || nextR >= Rows || nextC < 0 || nextC >= Cols) 
         return false;
-    return maze[nextR][nextC] != '#';
+
+    if (maze[nextR][nextC] == '#')
+        return false;
+    else
+        return true;
 }
 
 int getOppositeDir(int dir) {
@@ -248,6 +254,8 @@ void movePlayer() {
     if (canMove(playerRow, playerCol, desiredDir)) {
         playerDir = desiredDir;
     }
+    else
+        playerDir = stopDir;
 
     if (canMove(playerRow, playerCol, playerDir)) {
         lastFacingDir = playerDir;
@@ -277,19 +285,17 @@ void movePlayer() {
         playerDir = stopDir;
     }
 }
+bool isBlue(int ghost) {
+    if (blueTimer > 0 && !eatenGhost[ghost])
+        return true;
+    else
+        return false;
+}
+
 
 void moveGhosts() {
-    int speedLimit;
-    if (blueTimer > 0) {
-        speedLimit = bGhostSpeed;
-    } else {
-        speedLimit = ghostSpeed;
-    }
-    ghostMoveTimer++;
-    if (ghostMoveTimer < speedLimit) return;
-    ghostMoveTimer = 0;
 
-    // Tie-break priority by rubric: UP, LEFT, DOWN, RIGHT
+    // UP, LEFT, DOWN, RIGHT
     const int priorityDirs[4] = { upDir, leftDir, downDir, rightDir };
 
     for (int i = 0; i < 4; i++) {
@@ -297,7 +303,21 @@ void moveGhosts() {
         int validCount = 0;
         int oppDir = getOppositeDir(ghostDir[i]);
 
-        // Collect all open directions excluding reverse
+        //checking for waiting position
+        int speedLimit;
+        if (blueTimer > 0) {
+            speedLimit = bGhostSpeed;
+        }
+        else {
+            speedLimit = ghostSpeed;
+        }
+        ghostMoveTimer[i]++;
+        if (ghostMoveTimer[i] < speedLimit) 
+            continue;
+        ghostMoveTimer[i] = 0;
+
+
+        // NO reversing
         for (int d = 0; d < 4; d++) {
             int dir = priorityDirs[d];
             if (dir != oppDir && canMove(ghostRow[i], ghostCol[i], dir)) {
@@ -305,7 +325,7 @@ void moveGhosts() {
             }
         }
 
-        // Dead-end fallback: allow turning back only if no other move exists
+        // Allow turning back only if no other move exists
         if (validCount == 0 && canMove(ghostRow[i], ghostCol[i], oppDir)) {
             validDirs[validCount++] = oppDir;
         }
@@ -313,14 +333,14 @@ void moveGhosts() {
         if (validCount > 0) {
             int chosenDir = validDirs[0];
 
-            // Chasers (ghosts 0 and 2) when NOT blue minimize Manhattan distance
-            if (blueTimer == 0 && (i == 0 || i == 2)) {
+            // Chasers (ghosts 0 and 2) when NOT blue mode
+            if (!isBlue(i) && (i == 0 || i == 2)) {
                 int bestDist = 999999;
                 for (int k = 0; k < validCount; k++) {
                     int nr, nc;
                     getNextCell(ghostRow[i], ghostCol[i], validDirs[k], nr, nc);
                     int dist = std::abs(nr - playerRow) + std::abs(nc - playerCol);
-                    if (dist < bestDist) { // Strict '<' preserves UP, LEFT, DOWN, RIGHT tie order
+                    if (dist < bestDist) {
                         bestDist = dist;
                         chosenDir = validDirs[k];
                     }
@@ -337,11 +357,19 @@ void moveGhosts() {
     }
 }
 
-void checkCollisions(int prevPlayerR, int prevPlayerC, int prevGhostR[4], int prevGhostC[4]) {
+void checkCollisions(int prevPlayerR, int prevPlayerC, int prevGhostR[], int prevGhostC[]) {
     for (int i = 0; i < 4; i++) {
-        bool sameCell = (playerRow == ghostRow[i] && playerCol == ghostCol[i]);
-        bool swappedCells = (playerRow == prevGhostR[i] && playerCol == prevGhostC[i] &&
-            ghostRow[i] == prevPlayerR && ghostCol[i] == prevPlayerC);
+        bool sameCell;
+        if (playerRow == ghostRow[i] && playerCol == ghostCol[i])
+            sameCell = true;
+        else
+            sameCell = false;
+        bool swappedCells;
+        if (playerRow == prevGhostR[i] && playerCol == prevGhostC[i] &&
+            ghostRow[i] == prevPlayerR && ghostCol[i] == prevPlayerC)
+            swappedCells = true;
+        else
+            swappedCells = false;
 
         if (sameCell || swappedCells) {
             if (blueTimer > 0) {
