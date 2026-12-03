@@ -18,7 +18,7 @@ const float Tiles = static_cast<float>(30);
 const float heightHUD = static_cast<float>(50);
 
 const int stopDir = 0, upDir = 1, downDir = 2, leftDir = 3, rightDir = 4;
-const int playerSpeed = 10;
+const int playerSpeed = 8;
 const int ghostSpeed = 10;
 const int bGhostSpeed = 16;
 const int blueFrames = 300; // 5 seconds at 60 FPS
