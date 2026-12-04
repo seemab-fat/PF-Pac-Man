@@ -17,4 +17,4 @@ HOW TO RUN THE GAME:
 4. Build the solution and run it.
 
 SCREENSHOT: 
-<img width="567" height="685" alt="image" src="https://github.com/user-attachments/assets/fb653ed7-202f-4777-af51-29156cae36e2" />
+<img width="567" height="685" alt="image" src="https://github.com/user-attachments/assets/fb653ed7-202f-4777-af51-29156cae36e2" /> 
